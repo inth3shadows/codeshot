@@ -278,3 +278,13 @@ func TestDiffNothingToCheckNamesTheEmbedTargetAndNeverClaimsRefusingToOverwrite(
 	wantMatch(t, `nothing to diagram, so nothing to check`, b)
 	wantNoMatch(t, `refusing to overwrite`, b)
 }
+
+// V3 (PR #79): the note names the directories it dropped, capped at five.
+func TestExcludedTestsNoteNamesDirectories(t *testing.T) {
+	var raw []FileEdge
+	for _, d := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+		raw = append(raw, FileEdge{From: d + "/spec/x.go", To: "core/a.go"})
+	}
+	raw = append(raw, FileEdge{From: "root_test.go", To: "core/a.go"}, FileEdge{From: "cmd/main.go", To: "core/a.go"})
+	wantMatch(t, `left out 8 edge\(s\) touching 8 test file\(s\), in \(repo root\), a/spec/, b/spec/, c/spec/, d/spec/ \+3 more\.$`, ExcludedTestsNote(raw, 1))
+}

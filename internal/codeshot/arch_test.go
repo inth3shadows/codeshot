@@ -398,6 +398,7 @@ func TestFinishArchitectureExcludeTestsKeepsRulesOnEveryEdgeAndNamesAnAllTestGra
 		t.Error("the index-level empty-graph warning must not fire when --exclude-tests emptied the graph")
 	}
 	wantMatch(t, `--exclude-tests left no edges to draw — all 1 cross-file edge\(s\) touch a test file`, stderr.String())
+	wantNoMatch(t, `left out`, stderr.String()) // V1: the warning already says it; no second line
 
 	// Without the flag the output is what it always was.
 	plain, _, _ := finishArchitecture(edges, ArchParams{MaxRender: Unlimited}, nil, func() {}, &strings.Builder{})
@@ -460,7 +461,7 @@ func TestFinishArchitectureExcludeTestsSaysWhatItLeftOut(t *testing.T) {
 	if _, _, err := finishArchitecture(edges, ArchParams{MaxRender: Unlimited, ExcludeTests: true}, nil, func() {}, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	wantMatch(t, `--exclude-tests left out 2 edge\(s\) touching 2 test file\(s\)`, stderr.String())
+	wantMatch(t, `--exclude-tests left out 2 edge\(s\) touching 2 test file\(s\), in api/spec/, tests/\.`, stderr.String())
 
 	stderr.Reset()
 	if _, _, err := finishArchitecture(edges[2:], ArchParams{MaxRender: Unlimited, ExcludeTests: true}, nil, func() {}, &stderr); err != nil {

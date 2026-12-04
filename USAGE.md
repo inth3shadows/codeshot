@@ -65,10 +65,10 @@ themselves.
 **Mostly test files?** `--exclude-tests` leaves them out of the drawing, so
 the per-file graph shows only how the code itself fits together. Rules still
 see the test files: a test that breaks a `--forbid` rule still fails the run. Codeshot says on stderr how many edges and test files
-it left out, so a real package that only looks like tests (one named `spec/`)
-is noticed.
+it left out and which directories they were in, so a real package that only
+looks like tests (one named `spec/`) is noticed.
 
-This takes about a second: Codeshot reads codegraph's index file directly.
+`--architecture` takes about a second: Codeshot reads codegraph's index file directly.
 `--max-symbols <n>` (default 500) caps how many enumerated symbols are
 counted; Codeshot tells you on stderr if it stopped early. Note what "partial"
 means: symbols are probed in path order, so the cut is a prefix, not a sample —
