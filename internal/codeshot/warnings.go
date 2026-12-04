@@ -2,7 +2,9 @@ package codeshot
 
 import (
 	"fmt"
+	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/inth3shadows/codeshot/internal/codegraph"
@@ -121,6 +123,66 @@ func GroupCollapseWarning(before, after, depth, groupCount int) string {
 		advice = fmt.Sprintf("the %d groups at this depth have no calls between them, so there is genuinely no cross-module coupling to draw — a deeper --group-depth will stay blank; drop the flag for the per-file graph.", groupCount)
 	}
 	return fmt.Sprintf("codeshot: --group-depth %d left no edges to draw — all %d cross-file edge(s) collapsed within a group: %s", depth, before, advice)
+}
+
+// ExcludeTestsEmptyWarning: --exclude-tests dropped every edge, which says
+// nothing about the index, so it replaces the empty-graph warning.
+func ExcludeTestsEmptyWarning(before, after int) string {
+	if before == 0 || after > 0 {
+		return ""
+	}
+	return fmt.Sprintf("codeshot: --exclude-tests left no edges to draw — all %d cross-file edge(s) touch a test file. Drop the flag to see them.", before)
+}
+
+// ExcludedTestsNote says what --exclude-tests left out, naming the
+// directories, so a production one the test rule catches (a package named
+// spec/, say) is visible. Silent when nothing or everything was dropped: the
+// all-dropped case has ExcludeTestsEmptyWarning.
+func ExcludedTestsNote(raw []FileEdge, kept int) string {
+	if len(raw) == kept || kept == 0 {
+		return ""
+	}
+	files := map[string]bool{}
+	dirs := map[string]bool{}
+	for _, e := range raw {
+		for _, f := range []string{e.From, e.To} {
+			if IsTestRef("", f) {
+				files[f] = true
+				dir := "(repo root)"
+				if d := path.Dir(filepath.ToSlash(f)); d != "." {
+					dir = d + "/"
+				}
+				dirs[dir] = true
+			}
+		}
+	}
+	names := make([]string, 0, len(dirs))
+	for d := range dirs {
+		names = append(names, d)
+	}
+	sort.Strings(names)
+	const maxNamed = 5
+	more := ""
+	if len(names) > maxNamed {
+		more = fmt.Sprintf(" +%d more", len(names)-maxNamed)
+		names = names[:maxNamed]
+	}
+	return fmt.Sprintf("codeshot: --exclude-tests left out %d edge(s) touching %d test file(s), in %s%s.", len(raw)-kept, len(files), strings.Join(names, ", "), more)
+}
+
+// HiddenTestViolationNote counts the violating edges --exclude-tests keeps
+// out of the drawing. They are still listed above and still fail the run.
+func HiddenTestViolationNote(vs []Violation, what string) string {
+	edges := map[string]bool{}
+	for _, v := range vs {
+		if IsTestRef("", v.From) || IsTestRef("", v.To) {
+			edges[drawnEdgeKey(v.From, v.To)] = true
+		}
+	}
+	if len(edges) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("codeshot: %d edge(s) that break %s touch a test file and aren't drawn (--exclude-tests); they're listed above and still count.", len(edges), what)
 }
 
 func ForbidViolationReport(vs []Violation) string {

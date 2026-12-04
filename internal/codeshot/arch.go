@@ -56,6 +56,18 @@ func GroupPath(filePath string, depth int) string {
 	return strings.Join(dirs, "/") + "/"
 }
 
+// WithoutTestFiles drops every file edge with a test file at either end, by
+// the same IsTestRef rule that draws test files dashed (--exclude-tests).
+func WithoutTestFiles(fileEdges []FileEdge) []FileEdge {
+	var out []FileEdge
+	for _, e := range fileEdges {
+		if !IsTestRef("", e.From) && !IsTestRef("", e.To) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 // RollupFileEdges rewrites file edges as group edges, summing weights and
 // dropping self-group edges. depth 0 (unset) returns the input.
 func RollupFileEdges(fileEdges []FileEdge, depth int) []FileEdge {
@@ -508,6 +520,7 @@ type ArchParams struct {
 	Tooltips                          bool   // svg: per-source edge weights (multi-source only)
 	SiteLines                         bool   // --sarif: look up each violation's first call-site line
 	Mermaid                           bool   // --format mermaid: a Mermaid flowchart instead of DOT
+	ExcludeTests                      bool   // --exclude-tests: leave test files out of the drawing; rules still see them
 }
 
 // ArchSource is where --architecture's graph comes from: every symbol in
@@ -632,22 +645,48 @@ func finishArchitecture(rawFileEdges []FileEdge, p ArchParams, sources []string,
 		return "", nil, err
 	}
 	warn(stderr, RuleViolationReport(violations, p.Rules != nil))
+	what := "a --forbid rule"
+	if p.Rules != nil {
+		what = "an architecture rule"
+	}
+
+	// --exclude-tests is a view, like --group-depth: the rules above saw
+	// every edge, so a test file's violation still fails the run.
+	drawable := rawFileEdges
+	drawnViolations := violations
+	testsAteAll := false
+	if p.ExcludeTests {
+		drawable = WithoutTestFiles(rawFileEdges)
+		warn(stderr, ExcludedTestsNote(rawFileEdges, len(drawable)))
+		warn(stderr, HiddenTestViolationNote(violations, what))
+		// F1: a dropped test edge's violation must not colour (or count as
+		// hidden) the clean group edge its neighbours roll up into.
+		drawnViolations = nil
+		for _, v := range violations {
+			if !IsTestRef("", v.From) && !IsTestRef("", v.To) {
+				drawnViolations = append(drawnViolations, v)
+			}
+		}
+		excluded := ExcludeTestsEmptyWarning(len(rawFileEdges), len(drawable))
+		warn(stderr, excluded)
+		testsAteAll = excluded != ""
+	}
 
 	// Rolled up after aggregation, so probing stays file-exact and
 	// --group-depth is a pure view over the same data.
-	fileEdges := RollupFileEdges(rawFileEdges, p.GroupDepth)
+	fileEdges := RollupFileEdges(drawable, p.GroupDepth)
 	groupCount := 0
 	if p.GroupDepth != 0 {
 		groups := map[string]bool{}
-		for _, e := range rawFileEdges {
+		for _, e := range drawable {
 			groups[GroupPath(e.From, p.GroupDepth)] = true
 			groups[GroupPath(e.To, p.GroupDepth)] = true
 		}
 		groupCount = len(groups)
 	}
-	collapse := GroupCollapseWarning(len(rawFileEdges), len(fileEdges), p.GroupDepth, groupCount)
+	collapse := GroupCollapseWarning(len(drawable), len(fileEdges), p.GroupDepth, groupCount)
 	warn(stderr, collapse)
-	if collapse == "" && len(fileEdges) == 0 {
+	if collapse == "" && !testsAteAll && len(fileEdges) == 0 {
 		emptyGraph()
 	}
 
@@ -661,11 +700,7 @@ func finishArchitecture(rawFileEdges []FileEdge, p ArchParams, sources []string,
 	}
 	warn(stderr, RenderTruncationNote(kind, len(files), p.MaxRender))
 
-	violating := ViolatingDrawnKeys(violations, p.GroupDepth)
-	what := "a --forbid rule"
-	if p.Rules != nil {
-		what = "an architecture rule"
-	}
+	violating := ViolatingDrawnKeys(drawnViolations, p.GroupDepth)
 	warn(stderr, HiddenRuleViolationNote(fileEdges, violating, p.MaxRender, what))
 	opt := ArchOptions{MaxRender: p.MaxRender, Violating: violating, Sources: sources, Tooltips: p.Tooltips}
 	if p.Mermaid {

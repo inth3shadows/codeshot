@@ -19,6 +19,10 @@ func TestIsTestRef(t *testing.T) {
 		{"substring: ContestWinner", "ContestWinner", "src/contest.js", false},
 		{"substring: Attest", "Attest", "src/attest.js", false},
 		{"recognizes a spec/ directory layout", "Thing", "spec/thing.js", true},
+		// The README's corner cases (V4, PR #79).
+		{"extensionless file named test", "", "pkg/test", true},
+		{"declaration file x.test.d.ts", "", "src/x.test.d.ts", false},
+		{"declaration file foo_spec.d.ts", "", "src/foo_spec.d.ts", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

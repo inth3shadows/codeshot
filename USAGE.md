@@ -62,7 +62,13 @@ one's — that difference is the repo's intra-module traffic, not a dropped edge
 Files at the repo root have no directory to roll into, so they stay as
 themselves.
 
-This takes about a second: Codeshot reads codegraph's index file directly.
+**Mostly test files?** `--exclude-tests` leaves them out of the drawing, so
+the per-file graph shows only how the code itself fits together. Rules still
+see the test files: a test that breaks a `--forbid` rule still fails the run. Codeshot says on stderr how many edges and test files
+it left out and which directories they were in, so a real package that only
+looks like tests (one named `spec/`) is noticed.
+
+`--architecture` takes about a second: Codeshot reads codegraph's index file directly.
 `--max-symbols <n>` (default 500) caps how many enumerated symbols are
 counted; Codeshot tells you on stderr if it stopped early. Note what "partial"
 means: symbols are probed in path order, so the cut is a prefix, not a sample —
@@ -413,7 +419,8 @@ Symbol mode works the same way, keyed by the symbol name
 (`<!-- codeshot:<symbol>:start -->`), so several distinct diagrams can live in
 one doc without clobbering each other. `--group-depth` gets its own key too
 (`<!-- codeshot:arch-d1:start -->`), so you can commit both the per-file and the
-per-module architecture picture in the same doc and `--check` both. `--embed` **refreshes an existing doc —
+per-module architecture picture in the same doc and `--check` both; so does
+`--exclude-tests` (`arch-no-tests`, or `arch-d1-no-tests` with both). `--embed` **refreshes an existing doc —
 it won't create one**, and a stray/half-present marker pair is an error rather
 than a silent mangle. Without `--out` the image goes next to the doc under a
 fixed name (`codeshot-arch.svg`, `codeshot-arch-d1.svg`, `codeshot-diff.svg`; a `--path` below the repo root adds its subpath, e.g. `codeshot-arch-services_api.svg`),

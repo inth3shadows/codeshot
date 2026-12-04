@@ -40,7 +40,7 @@ const (
 )
 
 const usage = `Usage: codeshot <symbol> [--source codegraph|snapshot:<file>|scip[:<file>]] [--path <repoPath>] [--out <file.png>] [--limit <n>] [--max-render <n>] [--format <fmt>] [--depth <n>] [--max-depth-nodes <n>] [--embed <file.md> [--check]]
-   or: codeshot --architecture [--source codegraph|snapshot:<file>|scip[:<file>][,...]] [--path <repoPath>] [--out <file.png>] [--max-render <n>] [--max-symbols <n>] [--group-depth <n>] [--forbid <from->to>]... [--rules <file>] [--sarif <file>] [--format <fmt>] [--embed <file.md> [--check]]
+   or: codeshot --architecture [--source codegraph|snapshot:<file>|scip[:<file>][,...]] [--path <repoPath>] [--out <file.png>] [--max-render <n>] [--max-symbols <n>] [--group-depth <n>] [--exclude-tests] [--forbid <from->to>]... [--rules <file>] [--sarif <file>] [--format <fmt>] [--embed <file.md> [--check]]
    or: codeshot --diff [--diff-ref <range>] [--source codegraph|snapshot:<file>|scip[:<file>]] [--path <repoPath>] [--out <file.png>] [--limit <n>] [--max-render <n>] [--max-symbols <n>] [--format <fmt>] [--embed <file.md> [--check]]`
 
 type optSpec struct {
@@ -52,6 +52,7 @@ var options = map[string]optSpec{
 	"format": {}, "depth": {}, "max-depth-nodes": {}, "architecture": {boolean: true},
 	"max-symbols": {}, "group-depth": {}, "diff": {boolean: true}, "diff-ref": {},
 	"embed": {}, "check": {boolean: true}, "forbid": {multiple: true}, "source": {}, "rules": {}, "sarif": {},
+	"exclude-tests": {boolean: true},
 }
 
 // parsed holds flag values; a string flag absent from str was not given.
@@ -373,6 +374,10 @@ func run(args []string, stdout, stderr io.Writer) (int, error) {
 			return 0, &Exit{Code: 1, Stderr: fmt.Sprintf("codeshot: --group-depth only applies with --architecture (%s)", reason)}
 		}
 	}
+	excludeTests := p.bools["exclude-tests"]
+	if excludeTests && !arch {
+		return 0, &Exit{Code: 1, Stderr: "codeshot: --exclude-tests only applies with --architecture (a symbol trail or --diff draws symbols, not a file-level graph)"}
+	}
 	// Parsed before any codegraph work, so a typo fails fast.
 	var rules []ForbidRule
 	for _, raw := range p.forbid {
@@ -480,6 +485,10 @@ func run(args []string, stdout, stderr io.Writer) (int, error) {
 	archMarkerID := "arch"
 	if groupDepth != 0 {
 		archMarkerID = fmt.Sprintf("arch-d%d", groupDepth)
+	}
+	if excludeTests {
+		// Its own marker, so the diagram with and without tests can sit in one doc.
+		archMarkerID += "-no-tests"
 	}
 	if snap != nil {
 		// Its own marker and image name, so a snapshot's diagram can sit in
@@ -608,7 +617,7 @@ func run(args []string, stdout, stderr io.Writer) (int, error) {
 		case scipIdx != nil:
 			src = ScipSource{Index: scipIdx}
 		}
-		ap := ArchParams{MaxSymbols: maxSymbols, MaxRender: maxRender, GroupDepth: groupDepth, Forbid: rules, Rules: rulesFile, Tooltips: tooltips, SiteLines: hasSARIF, Mermaid: mermaid}
+		ap := ArchParams{MaxSymbols: maxSymbols, MaxRender: maxRender, GroupDepth: groupDepth, Forbid: rules, Rules: rulesFile, Tooltips: tooltips, SiteLines: hasSARIF, Mermaid: mermaid, ExcludeTests: excludeTests}
 		var dot string
 		var violations []Violation
 		if multi != nil {
@@ -656,6 +665,9 @@ func run(args []string, stdout, stderr io.Writer) (int, error) {
 		var notes []string
 		if groupDepth != 0 {
 			notes = append(notes, fmt.Sprintf("grouped by directory, depth %d", groupDepth))
+		}
+		if excludeTests {
+			notes = append(notes, "test files left out")
 		}
 		if snap != nil {
 			notes = append(notes, "from "+snapshotPhrase(snap))
