@@ -166,25 +166,28 @@ func AllocateRenderBudget(maxRender int, counts []int) []int {
 	return out
 }
 
-var depthColors = []string{"#b8c2d0", "#cbd5e1", "#dde3ec"}
+// Every shade stays at 3:1 or better on white (WCAG non-text contrast), so
+// the fade is carried by pen width as much as by colour.
+var (
+	depthColors    = []string{"#7b8794", "#8590a0", "#8792a2"}
+	depthPenwidths = []string{"0.9", "0.75", "0.6"}
+)
+
+func depthIndex(depth int) int {
+	return min(max(depth-2, 0), len(depthColors)-1)
+}
 
 // DepthColor fades transitive edges lighter per hop (depth >= 2).
-func DepthColor(depth int) string {
-	i := depth - 2
-	if i > len(depthColors)-1 {
-		i = len(depthColors) - 1
-	}
-	if i < 0 {
-		i = 0
-	}
-	return depthColors[i]
-}
+func DepthColor(depth int) string { return depthColors[depthIndex(depth)] }
+
+// DepthPenwidth thins transitive edges per hop, alongside DepthColor.
+func DepthPenwidth(depth int) string { return depthPenwidths[depthIndex(depth)] }
 
 // edgeStyleAttrs: a file-kind node is an unresolved module-level reference
 // (dotted gray "file"); a test-looking node gets dashed "test".
 func edgeStyleAttrs(n Node, colorOverride string) []string {
 	if n.Kind == "file" {
-		return []string{"style=dotted", `color="#9ca3af"`, `label="file"`}
+		return []string{"style=dotted", `color="#6b7280"`, `label="file"`}
 	}
 	var attrs []string
 	if colorOverride != "" {

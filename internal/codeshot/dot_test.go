@@ -171,7 +171,7 @@ func TestBuildDotRendersTransitiveEdgesAlongsideDirectOnes(t *testing.T) {
 		TransitiveEdges: []Edge{{From: n("GrandCaller", "src/gc.js"), To: n("Caller", "src/caller.js"), Depth: 2}},
 	})
 	wantMatch(t, `"Caller" -> "Target";`, dot)
-	wantMatch(t, `"GrandCaller" -> "Caller" \[color="#b8c2d0"\];`, dot)
+	wantMatch(t, `"GrandCaller" -> "Caller" \[color="#7b8794", penwidth=0\.9\];`, dot)
 }
 
 func TestBuildDotDashesTransitiveEdgesFromTestCallersSameAsDirectOnes(t *testing.T) {
@@ -179,26 +179,26 @@ func TestBuildDotDashesTransitiveEdgesFromTestCallersSameAsDirectOnes(t *testing
 		MaxRender:       Unlimited,
 		TransitiveEdges: []Edge{{From: n("HelperTest", "src/helper.test.js"), To: n("Direct", "src/direct.js"), Depth: 2}},
 	})
-	wantMatch(t, `"HelperTest" -> "Direct" \[color="#b8c2d0", style=dashed, label="test"\];`, dot)
+	wantMatch(t, `"HelperTest" -> "Direct" \[color="#7b8794", style=dashed, label="test", penwidth=0\.9\];`, dot)
 }
 
 func TestBuildDotStylesAFileKindCallerCalleeDistinctlyFromARealCall(t *testing.T) {
 	caller := Node{Name: "some.js", Kind: "file", FilePath: "src/some.js"}
 	callee := Node{Name: "other.js", Kind: "file", FilePath: "src/other.js"}
 	dot := BuildDot("Target", []Node{caller}, []Node{callee}, unlimitedDot)
-	wantMatch(t, `"some\.js" -> "Target" \[style=dotted, color="#9ca3af", label="file"\];`, dot)
-	wantMatch(t, `"Target" -> "other\.js" \[style=dotted, color="#9ca3af", label="file"\];`, dot)
+	wantMatch(t, `"some\.js" -> "Target" \[style=dotted, color="#6b7280", label="file"\];`, dot)
+	wantMatch(t, `"Target" -> "other\.js" \[style=dotted, color="#6b7280", label="file"\];`, dot)
 }
 
 func TestBuildDotFileKindStylingTakesPrecedenceOverTestDashStyling(t *testing.T) {
 	dot := BuildDot("Target", []Node{{Name: "weird.test.js", Kind: "file", FilePath: "src/weird.test.js"}}, nil, unlimitedDot)
-	wantMatch(t, `"weird\.test\.js" -> "Target" \[style=dotted, color="#9ca3af", label="file"\];`, dot)
+	wantMatch(t, `"weird\.test\.js" -> "Target" \[style=dotted, color="#6b7280", label="file"\];`, dot)
 	wantNoMatch(t, `label="test"`, dot)
 }
 
 func TestBuildDotWithNoTransitiveEdgesHasNoDepthColour(t *testing.T) {
 	dot := BuildDot("Target", []Node{n("Caller", "a.js")}, []Node{n("Callee", "b.js")}, unlimitedDot)
-	wantNoMatch(t, `color="#b8c2d0"`, dot)
+	wantNoMatch(t, `->[^\n]*color="#7b8794"`, dot) // node borders share the shade; edges must not
 }
 
 func TestBuildDotOutputIsValidDotThatTheRealDotBinaryAccepts(t *testing.T) {
@@ -311,8 +311,8 @@ func TestBuildDiffDotDottedStylesAFileKindEndpointOnEitherSide(t *testing.T) {
 		{From: root, To: Node{Name: "unresolved.js", FilePath: "lib/unresolved.js", Kind: "file"}},
 	}
 	dot := BuildDiffDot([]Node{root}, edges, Unlimited, false)
-	wantMatch(t, `"root\.js" -> "Root" \[style=dotted, color="#9ca3af", label="file"\];`, dot)
-	wantMatch(t, `"Root" -> "unresolved\.js" \[style=dotted, color="#9ca3af", label="file"\];`, dot)
+	wantMatch(t, `"root\.js" -> "Root" \[style=dotted, color="#6b7280", label="file"\];`, dot)
+	wantMatch(t, `"Root" -> "unresolved\.js" \[style=dotted, color="#6b7280", label="file"\];`, dot)
 }
 
 func TestBuildDiffDotAlwaysDrawsEveryRootEvenWhenMaxRenderCapsNonRootNodes(t *testing.T) {
