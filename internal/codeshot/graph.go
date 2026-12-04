@@ -166,25 +166,30 @@ func AllocateRenderBudget(maxRender int, counts []int) []int {
 	return out
 }
 
-var depthColors = []string{"#b8c2d0", "#cbd5e1", "#dde3ec"}
+// depthStyles fade transitive edges: hop 2, then hop 3 and beyond. Every
+// shade stays at 3:1 or better on white (WCAG non-text contrast) and no line
+// is thinner than 1.0, so there is room for only two visible steps below the
+// direct edges' #64748b at 1.2.
+var depthStyles = []struct{ color, penwidth string }{
+	{"#718096", "1.1"},
+	{"#8792a2", "1.0"},
+}
+
+func depthStyle(depth int) struct{ color, penwidth string } {
+	return depthStyles[min(max(depth-2, 0), len(depthStyles)-1)]
+}
 
 // DepthColor fades transitive edges lighter per hop (depth >= 2).
-func DepthColor(depth int) string {
-	i := depth - 2
-	if i > len(depthColors)-1 {
-		i = len(depthColors) - 1
-	}
-	if i < 0 {
-		i = 0
-	}
-	return depthColors[i]
-}
+func DepthColor(depth int) string { return depthStyle(depth).color }
+
+// DepthPenwidth thins transitive edges per hop, alongside DepthColor.
+func DepthPenwidth(depth int) string { return depthStyle(depth).penwidth }
 
 // edgeStyleAttrs: a file-kind node is an unresolved module-level reference
 // (dotted gray "file"); a test-looking node gets dashed "test".
 func edgeStyleAttrs(n Node, colorOverride string) []string {
 	if n.Kind == "file" {
-		return []string{"style=dotted", `color="#9ca3af"`, `label="file"`}
+		return []string{"style=dotted", `color="#6b7280"`, `label="file"`}
 	}
 	var attrs []string
 	if colorOverride != "" {

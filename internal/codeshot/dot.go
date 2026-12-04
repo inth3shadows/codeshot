@@ -10,9 +10,9 @@ import (
 // a solid white background so committed images read in GitHub dark mode too.
 const (
 	graphAttrs = `  rankdir=LR; bgcolor="white"; splines=polyline; nodesep=0.35; ranksep=0.75; pad=0.2;`
-	nodeAttrs  = `  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#cbd5e1", fontcolor="#334155", fontname="Helvetica", fontsize=11, penwidth=1.1, margin="0.20,0.11"];`
-	edgeAttrs  = `  edge [color="#94a3b8", arrowsize=0.6, penwidth=1.0];`
-	rootStyle  = `fillcolor="#e2e8f0", color="#94a3b8", fontcolor="#0f172a", fontname="Helvetica-Bold", penwidth=1.5`
+	nodeAttrs  = `  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#7b8794", fontcolor="#334155", fontname="Helvetica", fontsize=11, penwidth=1.1, margin="0.20,0.11"];`
+	edgeAttrs  = `  edge [color="#64748b", arrowsize=0.6, penwidth=1.2];`
+	rootStyle  = `fillcolor="#e2e8f0", color="#64748b", fontcolor="#0f172a", fontname="Helvetica-Bold", penwidth=1.5`
 )
 
 func styleSuffix(attrs []string) string {
@@ -89,7 +89,7 @@ func BuildDot(symbol string, callers, callees []Node, opt DotOptions) string {
 		lines = append(lines, fmt.Sprintf(`  "%s" -> "%s"%s;`, rootID, esc(ids.idOf(c)), styleSuffix(attrs)))
 	}
 	for _, e := range drawnTrans {
-		attrs := edgeStyleAttrs(e.From, DepthColor(e.Depth))
+		attrs := append(edgeStyleAttrs(e.From, DepthColor(e.Depth)), "penwidth="+DepthPenwidth(e.Depth))
 		lines = append(lines, fmt.Sprintf(`  "%s" -> "%s" [%s];`, esc(ids.idOf(e.From)), esc(ids.idOf(e.To)), strings.Join(attrs, ", ")))
 	}
 	lines = append(lines, "}")
@@ -229,7 +229,7 @@ func BuildDiffDot(roots []Node, edges []Edge, maxRender int, tooltips bool) stri
 	for _, n := range drawnNodes {
 		attrs := nodeDecl(ids, n, tooltips)
 		if rootKeys[NodeKey(n)] {
-			attrs = append(attrs, `fillcolor="#e2e8f0"`, `color="#94a3b8"`, `fontcolor="#0f172a"`, `fontname="Helvetica-Bold"`, "penwidth=1.5")
+			attrs = append(attrs, rootStyle)
 		}
 		lines = append(lines, fmt.Sprintf(`  "%s"%s;`, esc(ids.idOf(n)), styleSuffix(attrs)))
 	}

@@ -38,8 +38,8 @@ func BuildArchitectureMermaid(fileEdges []FileEdge, opt ArchOptions) string {
 		lines = append(lines, "---", "title: "+strconv.Quote(title), "---")
 	}
 	lines = append(lines, "flowchart LR",
-		"  classDef default fill:#f8fafc,stroke:#cbd5e1,color:#334155",
-		"  classDef test fill:#f8fafc,stroke:#cbd5e1,color:#334155,stroke-dasharray:4 3")
+		"  classDef default fill:#f8fafc,stroke:#7b8794,color:#334155",
+		"  classDef test fill:#f8fafc,stroke:#7b8794,color:#334155,stroke-dasharray:4 3")
 	id := make(map[string]string, len(files))
 	for i, f := range files {
 		id[f] = fmt.Sprintf("n%d", i)

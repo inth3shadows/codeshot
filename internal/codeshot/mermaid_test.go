@@ -20,8 +20,8 @@ func TestBuildArchitectureMermaidDrawsTheSameGraphAsDot(t *testing.T) {
 	got := BuildArchitectureMermaid(edges, opt)
 	want := strings.Join([]string{
 		"flowchart LR",
-		"  classDef default fill:#f8fafc,stroke:#cbd5e1,color:#334155",
-		"  classDef test fill:#f8fafc,stroke:#cbd5e1,color:#334155,stroke-dasharray:4 3",
+		"  classDef default fill:#f8fafc,stroke:#7b8794,color:#334155",
+		"  classDef test fill:#f8fafc,stroke:#7b8794,color:#334155,stroke-dasharray:4 3",
 		`  n0("src/a.go")`,
 		`  n1("lib/b.go")`,
 		`  n2("src/a_test.go"):::test`,
