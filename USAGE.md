@@ -54,10 +54,6 @@ codeshot --architecture --path /path/to/repo --group-depth 1 --out modules.svg -
 `test/` → `src/`); `--group-depth 2` splits one level finer (`src/api/` →
 `src/db/`). Calls *inside* a group don't draw an arrow — the diagram is about
 coupling between modules, the same reason calls inside one file don't draw one.
-**Mostly test files?** `--exclude-tests` leaves them out of the drawing, so
-the per-file graph shows only how the code itself fits together. Rules still
-see the test files: a test that breaks a `--forbid` rule still fails the run.
-
 Prefer this over `--max-render` when the graph is dense: `--max-render` throws
 the quiet files away entirely, while grouping keeps every *cross-module* call
 and just zooms out. Calls between two files in the same group don't draw an
@@ -65,6 +61,12 @@ arrow, so the weights on a grouped diagram add up to less than the per-file
 one's — that difference is the repo's intra-module traffic, not a dropped edge.
 Files at the repo root have no directory to roll into, so they stay as
 themselves.
+
+**Mostly test files?** `--exclude-tests` leaves them out of the drawing, so
+the per-file graph shows only how the code itself fits together. Rules still
+see the test files: a test that breaks a `--forbid` rule still fails the run. Codeshot says on stderr how many edges and test files
+it left out, so a real package that only looks like tests (one named `spec/`)
+is noticed.
 
 This takes about a second: Codeshot reads codegraph's index file directly.
 `--max-symbols <n>` (default 500) caps how many enumerated symbols are

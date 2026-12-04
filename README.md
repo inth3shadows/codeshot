@@ -151,11 +151,14 @@ Flags specific to this mode:
   traffic, not a lost edge. Repo-root files (no directory to roll into) stay
   themselves.
 - `--exclude-tests` — leave test files out of the drawing: every edge with a
-  test file at either end (the files symbol mode draws dashed: a `test`/`tests`
-  /`__tests__`/`spec` directory, or a file name ending `_test`, `.test`,
-  `-test` or `.spec` before its extension; `test_*.py` outside a test
-  directory is not caught). On a repo where the tests outnumber the code, this is what makes the
-  per-file graph readable. It is a view, like `--group-depth`: `--forbid`,
+  test file at either end. Test files are the ones symbol mode draws dashed:
+  any path with a directory named `test`, `tests`, `__tests__` or `spec` at
+  any depth, or a file name with `test`, `tests`, `spec` or `specs` after a
+  `_`, `.` or `-` just before the extension (`foo_test.go`, `page.test.js`,
+  `user_spec.rb`); case is ignored. `test_*.py` outside a test directory is not
+  caught, and a production package named `spec/` is, so stderr says how many
+  edges and test files were left out. On a repo where the tests outnumber the
+  code, this is what makes the per-file graph readable. It is a view, like `--group-depth`: `--forbid`,
   `--rules` and `--sarif` still check every edge, a test file's violation still
   fails the run, and stderr counts the violating edges that aren't drawn. The
   diagram gets its own `--embed` key (`arch-no-tests`).

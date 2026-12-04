@@ -653,10 +653,20 @@ func finishArchitecture(rawFileEdges []FileEdge, p ArchParams, sources []string,
 	// --exclude-tests is a view, like --group-depth: the rules above saw
 	// every edge, so a test file's violation still fails the run.
 	drawable := rawFileEdges
+	drawnViolations := violations
 	testsAteAll := false
 	if p.ExcludeTests {
 		drawable = WithoutTestFiles(rawFileEdges)
+		warn(stderr, ExcludedTestsNote(rawFileEdges, len(drawable)))
 		warn(stderr, HiddenTestViolationNote(violations, what))
+		// F1: a dropped test edge's violation must not colour (or count as
+		// hidden) the clean group edge its neighbours roll up into.
+		drawnViolations = nil
+		for _, v := range violations {
+			if !IsTestRef("", v.From) && !IsTestRef("", v.To) {
+				drawnViolations = append(drawnViolations, v)
+			}
+		}
 		excluded := ExcludeTestsEmptyWarning(len(rawFileEdges), len(drawable))
 		warn(stderr, excluded)
 		testsAteAll = excluded != ""
@@ -690,7 +700,7 @@ func finishArchitecture(rawFileEdges []FileEdge, p ArchParams, sources []string,
 	}
 	warn(stderr, RenderTruncationNote(kind, len(files), p.MaxRender))
 
-	violating := ViolatingDrawnKeys(violations, p.GroupDepth)
+	violating := ViolatingDrawnKeys(drawnViolations, p.GroupDepth)
 	warn(stderr, HiddenRuleViolationNote(fileEdges, violating, p.MaxRender, what))
 	opt := ArchOptions{MaxRender: p.MaxRender, Violating: violating, Sources: sources, Tooltips: p.Tooltips}
 	if p.Mermaid {

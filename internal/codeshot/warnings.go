@@ -132,6 +132,23 @@ func ExcludeTestsEmptyWarning(before, after int) string {
 	return fmt.Sprintf("codeshot: --exclude-tests left no edges to draw — all %d cross-file edge(s) touch a test file. Drop the flag to see them.", before)
 }
 
+// ExcludedTestsNote says what --exclude-tests left out, so a production
+// directory the test rule catches (a package named spec/, say) is visible.
+func ExcludedTestsNote(raw []FileEdge, kept int) string {
+	if len(raw) == kept {
+		return ""
+	}
+	files := map[string]bool{}
+	for _, e := range raw {
+		for _, f := range []string{e.From, e.To} {
+			if IsTestRef("", f) {
+				files[f] = true
+			}
+		}
+	}
+	return fmt.Sprintf("codeshot: --exclude-tests left out %d edge(s) touching %d test file(s).", len(raw)-kept, len(files))
+}
+
 // HiddenTestViolationNote counts the violating edges --exclude-tests keeps
 // out of the drawing. They are still listed above and still fail the run.
 func HiddenTestViolationNote(vs []Violation, what string) string {

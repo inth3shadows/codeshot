@@ -414,3 +414,57 @@ func mustForbid(t *testing.T, raw string) ForbidRule {
 	}
 	return r
 }
+
+// F1 (PR #79): a violation on a test edge --exclude-tests dropped must not
+// colour the group edge the remaining, clean file edges roll up into.
+func TestFinishArchitectureExcludeTestsDoesNotPaintAGroupRedForADroppedTestEdge(t *testing.T) {
+	edges := []FileEdge{
+		{From: "src/foo_test.go", To: "db/x.go", Weight: 1},
+		{From: "src/foo.go", To: "db/y.go", Weight: 1},
+	}
+	p := ArchParams{MaxRender: Unlimited, GroupDepth: 1, ExcludeTests: true, Forbid: []ForbidRule{mustForbid(t, "src/foo_test.go->db/")}}
+	var stderr strings.Builder
+	dot, vs, err := finishArchitecture(edges, p, nil, func() {}, &stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vs) != 1 {
+		t.Fatalf("violations = %+v, want the test edge's one", vs)
+	}
+	if !strings.Contains(dot, `"src/" -> "db/"`) {
+		t.Fatalf("expected the clean src/ -> db/ group edge drawn:\n%s", dot)
+	}
+	if strings.Contains(dot, "#dc2626") {
+		t.Errorf("a group edge made only of clean file edges is drawn red:\n%s", dot)
+	}
+	wantMatch(t, `1 edge\(s\) that break a --forbid rule touch a test file and aren't drawn`, stderr.String())
+
+	// --max-render must not count the dropped test violation as a hidden one.
+	p.MaxRender = 1
+	stderr.Reset()
+	if _, _, err := finishArchitecture(edges, p, nil, func() {}, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	wantNoMatch(t, `fall outside --max-render`, stderr.String())
+}
+
+// F2 (PR #79): what --exclude-tests dropped is said on stderr, so a
+// production directory the test rule catches (api/spec/) doesn't vanish unnoticed.
+func TestFinishArchitectureExcludeTestsSaysWhatItLeftOut(t *testing.T) {
+	edges := []FileEdge{
+		{From: "api/spec/gen.go", To: "core/a.go", Weight: 2},
+		{From: "tests/a_test.go", To: "core/a.go", Weight: 1},
+		{From: "cmd/main.go", To: "core/a.go", Weight: 1},
+	}
+	var stderr strings.Builder
+	if _, _, err := finishArchitecture(edges, ArchParams{MaxRender: Unlimited, ExcludeTests: true}, nil, func() {}, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	wantMatch(t, `--exclude-tests left out 2 edge\(s\) touching 2 test file\(s\)`, stderr.String())
+
+	stderr.Reset()
+	if _, _, err := finishArchitecture(edges[2:], ArchParams{MaxRender: Unlimited, ExcludeTests: true}, nil, func() {}, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	wantNoMatch(t, `left out`, stderr.String()) // nothing dropped, nothing said
+}
