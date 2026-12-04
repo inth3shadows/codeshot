@@ -365,3 +365,52 @@ func TestEmbedPathSuffixNamesASubdirectoryTargetButNotTheRepoRoot(t *testing.T) 
 		}
 	}
 }
+
+func TestWithoutTestFilesDropsEdgesWithATestFileAtEitherEnd(t *testing.T) {
+	in := []FileEdge{
+		{From: "ui/page.js", To: "db/query.js", Weight: 1},
+		{From: "tests/page.test.js", To: "ui/page.js", Weight: 2},
+		{From: "src/fixtures.go", To: "src/foo_test.go", Weight: 3},
+		{From: "src/a.go", To: "src/b.go", Weight: 4},
+	}
+	got := WithoutTestFiles(in)
+	if len(got) != 2 || got[0].From != "ui/page.js" || got[1].From != "src/a.go" {
+		t.Errorf("WithoutTestFiles = %+v", got)
+	}
+}
+
+func TestFinishArchitectureExcludeTestsKeepsRulesOnEveryEdgeAndNamesAnAllTestGraph(t *testing.T) {
+	edges := []FileEdge{{From: "tests/a_test.go", To: "db/q.go", Weight: 1}}
+	rules := []ForbidRule{mustForbid(t, "tests/->db/")}
+	var stderr strings.Builder
+	emptyCalled := false
+	dot, vs, err := finishArchitecture(edges, ArchParams{MaxRender: Unlimited, Forbid: rules, ExcludeTests: true}, nil, func() { emptyCalled = true }, &stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vs) != 1 {
+		t.Errorf("violations = %+v, want the test edge's one", vs)
+	}
+	if !IsBlankDot(dot) {
+		t.Errorf("expected nothing drawn:\n%s", dot)
+	}
+	if emptyCalled {
+		t.Error("the index-level empty-graph warning must not fire when --exclude-tests emptied the graph")
+	}
+	wantMatch(t, `--exclude-tests left no edges to draw — all 1 cross-file edge\(s\) touch a test file`, stderr.String())
+
+	// Without the flag the output is what it always was.
+	plain, _, _ := finishArchitecture(edges, ArchParams{MaxRender: Unlimited}, nil, func() {}, &strings.Builder{})
+	if !strings.Contains(plain, `"tests/a_test.go" -> "db/q.go"`) {
+		t.Errorf("without --exclude-tests the test edge must be drawn:\n%s", plain)
+	}
+}
+
+func mustForbid(t *testing.T, raw string) ForbidRule {
+	t.Helper()
+	r, ok := ParseForbidRule(raw)
+	if !ok {
+		t.Fatalf("bad rule %q", raw)
+	}
+	return r
+}

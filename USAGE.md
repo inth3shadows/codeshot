@@ -54,6 +54,10 @@ codeshot --architecture --path /path/to/repo --group-depth 1 --out modules.svg -
 `test/` → `src/`); `--group-depth 2` splits one level finer (`src/api/` →
 `src/db/`). Calls *inside* a group don't draw an arrow — the diagram is about
 coupling between modules, the same reason calls inside one file don't draw one.
+**Mostly test files?** `--exclude-tests` leaves them out of the drawing, so
+the per-file graph shows only how the code itself fits together. Rules still
+see the test files: a test that breaks a `--forbid` rule still fails the run.
+
 Prefer this over `--max-render` when the graph is dense: `--max-render` throws
 the quiet files away entirely, while grouping keeps every *cross-module* call
 and just zooms out. Calls between two files in the same group don't draw an
@@ -413,7 +417,8 @@ Symbol mode works the same way, keyed by the symbol name
 (`<!-- codeshot:<symbol>:start -->`), so several distinct diagrams can live in
 one doc without clobbering each other. `--group-depth` gets its own key too
 (`<!-- codeshot:arch-d1:start -->`), so you can commit both the per-file and the
-per-module architecture picture in the same doc and `--check` both. `--embed` **refreshes an existing doc —
+per-module architecture picture in the same doc and `--check` both; so does
+`--exclude-tests` (`arch-no-tests`, or `arch-d1-no-tests` with both). `--embed` **refreshes an existing doc —
 it won't create one**, and a stray/half-present marker pair is an error rather
 than a silent mangle. Without `--out` the image goes next to the doc under a
 fixed name (`codeshot-arch.svg`, `codeshot-arch-d1.svg`, `codeshot-diff.svg`; a `--path` below the repo root adds its subpath, e.g. `codeshot-arch-services_api.svg`),

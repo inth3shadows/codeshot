@@ -150,6 +150,15 @@ Flags specific to this mode:
   lower than the per-file one's, often much lower — that's the intra-module
   traffic, not a lost edge. Repo-root files (no directory to roll into) stay
   themselves.
+- `--exclude-tests` — leave test files out of the drawing: every edge with a
+  test file at either end (the files symbol mode draws dashed: a `test`/`tests`
+  /`__tests__`/`spec` directory, or a file name ending `_test`, `.test`,
+  `-test` or `.spec` before its extension; `test_*.py` outside a test
+  directory is not caught). On a repo where the tests outnumber the code, this is what makes the
+  per-file graph readable. It is a view, like `--group-depth`: `--forbid`,
+  `--rules` and `--sarif` still check every edge, a test file's violation still
+  fails the run, and stderr counts the violating edges that aren't drawn. The
+  diagram gets its own `--embed` key (`arch-no-tests`).
 - `--forbid <from>-><to>` — an architecture rule; repeat it for several. Each
   side is a repo-relative path: ending in `/` it means every file under that
   directory, otherwise one exact file (`--forbid 'src/ui/->src/db/'`). Any file

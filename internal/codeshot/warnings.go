@@ -123,6 +123,30 @@ func GroupCollapseWarning(before, after, depth, groupCount int) string {
 	return fmt.Sprintf("codeshot: --group-depth %d left no edges to draw — all %d cross-file edge(s) collapsed within a group: %s", depth, before, advice)
 }
 
+// ExcludeTestsEmptyWarning: --exclude-tests dropped every edge, which says
+// nothing about the index, so it replaces the empty-graph warning.
+func ExcludeTestsEmptyWarning(before, after int) string {
+	if before == 0 || after > 0 {
+		return ""
+	}
+	return fmt.Sprintf("codeshot: --exclude-tests left no edges to draw — all %d cross-file edge(s) touch a test file. Drop the flag to see them.", before)
+}
+
+// HiddenTestViolationNote counts the violating edges --exclude-tests keeps
+// out of the drawing. They are still listed above and still fail the run.
+func HiddenTestViolationNote(vs []Violation, what string) string {
+	edges := map[string]bool{}
+	for _, v := range vs {
+		if IsTestRef("", v.From) || IsTestRef("", v.To) {
+			edges[drawnEdgeKey(v.From, v.To)] = true
+		}
+	}
+	if len(edges) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("codeshot: %d edge(s) that break %s touch a test file and aren't drawn (--exclude-tests); they're listed above and still count.", len(edges), what)
+}
+
 func ForbidViolationReport(vs []Violation) string {
 	rulesFile := false
 	for _, v := range vs {
