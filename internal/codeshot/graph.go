@@ -166,22 +166,24 @@ func AllocateRenderBudget(maxRender int, counts []int) []int {
 	return out
 }
 
-// Every shade stays at 3:1 or better on white (WCAG non-text contrast), so
-// the fade is carried by pen width as much as by colour.
-var (
-	depthColors    = []string{"#7b8794", "#8590a0", "#8792a2"}
-	depthPenwidths = []string{"0.9", "0.75", "0.6"}
-)
+// depthStyles fade transitive edges: hop 2, then hop 3 and beyond. Every
+// shade stays at 3:1 or better on white (WCAG non-text contrast) and no line
+// is thinner than 1.0, so there is room for only two visible steps below the
+// direct edges' #64748b at 1.2.
+var depthStyles = []struct{ color, penwidth string }{
+	{"#718096", "1.1"},
+	{"#8792a2", "1.0"},
+}
 
-func depthIndex(depth int) int {
-	return min(max(depth-2, 0), len(depthColors)-1)
+func depthStyle(depth int) struct{ color, penwidth string } {
+	return depthStyles[min(max(depth-2, 0), len(depthStyles)-1)]
 }
 
 // DepthColor fades transitive edges lighter per hop (depth >= 2).
-func DepthColor(depth int) string { return depthColors[depthIndex(depth)] }
+func DepthColor(depth int) string { return depthStyle(depth).color }
 
 // DepthPenwidth thins transitive edges per hop, alongside DepthColor.
-func DepthPenwidth(depth int) string { return depthPenwidths[depthIndex(depth)] }
+func DepthPenwidth(depth int) string { return depthStyle(depth).penwidth }
 
 // edgeStyleAttrs: a file-kind node is an unresolved module-level reference
 // (dotted gray "file"); a test-looking node gets dashed "test".

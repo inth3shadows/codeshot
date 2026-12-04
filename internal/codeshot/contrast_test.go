@@ -13,7 +13,7 @@ import (
 // P8: every colour codeshot draws meets WCAG 2.x contrast on what it sits on:
 // 3:1 for strokes (WCAG 1.4.11 non-text), 4.5:1 for text (1.4.3). The colours
 // come from the source itself, not a hand list, so a new literal can't skip
-// the check.
+// the check: unscannableColours fails any colour attribute in another form.
 var colourLitRe = regexp.MustCompile(`(fillcolor="|fill:|fontcolor="|color:)?#([0-9a-fA-F]{6})\b`)
 
 func relLuminance(hex string) float64 {
@@ -36,8 +36,11 @@ func contrast(a, b string) float64 {
 }
 
 func TestEveryDrawnColourMeetsWCAGContrast(t *testing.T) {
-	// The backgrounds a stroke or text can sit on: the canvas and the node fill.
-	backgrounds := []string{"#ffffff", "#f8fafc"}
+	// The backgrounds a stroke or text can sit on: the canvas and the node
+	// fill, read from nodeAttrs so a fill change is checked too.
+	nodeFill := regexp.MustCompile(`fillcolor="(#[0-9a-f]{6})"`).FindStringSubmatch(nodeAttrs)[1]
+	backgrounds := []string{"#ffffff", nodeFill}
+	rootFill := regexp.MustCompile(`fillcolor="(#[0-9a-f]{6})"`).FindStringSubmatch(rootStyle)[1]
 	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +59,12 @@ func TestEveryDrawnColourMeetsWCAGContrast(t *testing.T) {
 			min, what := 3.0, "stroke"
 			switch kind {
 			case `fillcolor="`, "fill:":
-				continue // a background, checked from the other side
+				// A background: every other colour is checked against the
+				// node fill and the root fill, so a third fill is unchecked.
+				if hex != backgrounds[1] && hex != rootFill {
+					t.Errorf("%s: fill %s is neither the node fill %s nor the root fill %s; add it to this test's backgrounds", f, hex, backgrounds[1], rootFill)
+				}
+				continue
 			case `fontcolor="`, "color:":
 				min, what = 4.5, "text"
 			}
@@ -71,6 +79,9 @@ func TestEveryDrawnColourMeetsWCAGContrast(t *testing.T) {
 	if checked < 8 {
 		t.Fatalf("checked only %d colour literals; the scan is not finding them", checked)
 	}
+	if bad := unscannableColours(t, files); len(bad) > 0 {
+		t.Errorf("colours the contrast scan can't read (write them as #rrggbb): %s", strings.Join(bad, "; "))
+	}
 
 	// The root node has its own fill; its border must stand out from it too.
 	fill := regexp.MustCompile(`fillcolor="(#[0-9a-f]{6})"`).FindStringSubmatch(rootStyle)[1]
@@ -78,4 +89,39 @@ func TestEveryDrawnColourMeetsWCAGContrast(t *testing.T) {
 	if r := contrast(border, fill); r < 3 {
 		t.Errorf("root border %s is %.2f:1 on its fill %s, want >= 3:1", border, r, fill)
 	}
+	text := regexp.MustCompile(`fontcolor="(#[0-9a-f]{6})"`).FindStringSubmatch(rootStyle)[1]
+	if r := contrast(text, fill); r < 4.5 {
+		t.Errorf("root text %s is %.2f:1 on its fill %s, want >= 4.5:1", text, r, fill)
+	}
+}
+
+// N3 (PR #81): a colour attribute whose value is not #rrggbb (a graphviz
+// name, #rgb, #rrggbbaa) would slip past colourLitRe. Values built at
+// runtime (a %s or a Go string join) are left to the literals they're built
+// from, which colourLitRe does see.
+var colourAttrRe = regexp.MustCompile(`(\w*color)="([^"]*)"|\b(color|fill|stroke):([^,;\s"\x60]+)`)
+
+func unscannableColours(t *testing.T, files []string) []string {
+	t.Helper()
+	hex := regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	var bad []string
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range colourAttrRe.FindAllStringSubmatch(string(src), -1) {
+			attr, val := m[1]+m[3], m[2]+m[4]
+			switch {
+			case hex.MatchString(val), attr == "bgcolor" && val == "white":
+			case strings.ContainsAny(val, "%`"):
+			default:
+				bad = append(bad, f+": "+m[0])
+			}
+		}
+	}
+	return bad
 }

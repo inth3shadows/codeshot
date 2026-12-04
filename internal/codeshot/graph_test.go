@@ -1,7 +1,9 @@
 package codeshot
 
 import (
+	"regexp"
 	"slices"
+	"strconv"
 	"testing"
 )
 
@@ -78,6 +80,38 @@ func TestDepthColorFadesLighterAndClampsAtTheLastShade(t *testing.T) {
 	}
 	if deep != DepthColor(4) {
 		t.Errorf("DepthColor(50) = %q, want it clamped to the palette's last shade %q", deep, DepthColor(4))
+	}
+	// N1/N6 (PR #81): each hop is visibly fainter than the one before (a
+	// real step in contrast, not a near-duplicate), and hop 2 is not the
+	// node border's colour, so "no depth colour" stays testable.
+	direct := regexp.MustCompile(`color="(#[0-9a-f]{6})"`).FindStringSubmatch(edgeAttrs)[1]
+	border := regexp.MustCompile(`\bcolor="(#[0-9a-f]{6})"`).FindStringSubmatch(nodeAttrs)[1]
+	if two == border {
+		t.Errorf("DepthColor(2) = %s is the node border colour", two)
+	}
+	prev := direct
+	for _, d := range []int{2, 3} {
+		c := DepthColor(d)
+		if a, b := contrast(prev, "#ffffff"), contrast(c, "#ffffff"); a-b < 0.5 {
+			t.Errorf("hop %d %s (%.2f:1) is not visibly fainter than %s (%.2f:1)", d, c, b, prev, a)
+		}
+		prev = c
+	}
+	// N2: no edge is drawn thinner than 1.0, where anti-aliasing would pull
+	// its colour under 3:1; width still falls per hop.
+	if DepthPenwidth(0) != DepthPenwidth(2) || DepthColor(1) != DepthColor(2) {
+		t.Errorf("depth < 2 must clamp to hop 2's style")
+	}
+	prevW, _ := strconv.ParseFloat(regexp.MustCompile(`penwidth=([0-9.]+)`).FindStringSubmatch(edgeAttrs)[1], 64)
+	for _, d := range []int{2, 3, 50} {
+		w, _ := strconv.ParseFloat(DepthPenwidth(d), 64)
+		if w < 1.0 {
+			t.Errorf("DepthPenwidth(%d) = %v, want >= 1.0", d, w)
+		}
+		if d <= 3 && w >= prevW {
+			t.Errorf("DepthPenwidth(%d) = %v, want thinner than the hop before (%v)", d, w, prevW)
+		}
+		prevW = w
 	}
 }
 

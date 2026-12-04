@@ -11,7 +11,7 @@ import (
 const (
 	graphAttrs = `  rankdir=LR; bgcolor="white"; splines=polyline; nodesep=0.35; ranksep=0.75; pad=0.2;`
 	nodeAttrs  = `  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#7b8794", fontcolor="#334155", fontname="Helvetica", fontsize=11, penwidth=1.1, margin="0.20,0.11"];`
-	edgeAttrs  = `  edge [color="#64748b", arrowsize=0.6, penwidth=1.0];`
+	edgeAttrs  = `  edge [color="#64748b", arrowsize=0.6, penwidth=1.2];`
 	rootStyle  = `fillcolor="#e2e8f0", color="#64748b", fontcolor="#0f172a", fontname="Helvetica-Bold", penwidth=1.5`
 )
 
@@ -229,7 +229,7 @@ func BuildDiffDot(roots []Node, edges []Edge, maxRender int, tooltips bool) stri
 	for _, n := range drawnNodes {
 		attrs := nodeDecl(ids, n, tooltips)
 		if rootKeys[NodeKey(n)] {
-			attrs = append(attrs, `fillcolor="#e2e8f0"`, `color="#64748b"`, `fontcolor="#0f172a"`, `fontname="Helvetica-Bold"`, "penwidth=1.5")
+			attrs = append(attrs, rootStyle)
 		}
 		lines = append(lines, fmt.Sprintf(`  "%s"%s;`, esc(ids.idOf(n)), styleSuffix(attrs)))
 	}
