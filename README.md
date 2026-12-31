@@ -171,7 +171,8 @@ Flags specific to this mode:
   the run exits 1 after the diagram is written, so CI fails with the picture as
   evidence. Rules
   are checked on the per-file edges, before `--group-depth` and `--max-render`,
-  so neither can hide a violation.
+  so neither can hide a violation. A side that matches no file in the graph
+  produces a warning on stderr without failing the run.
 - `--rules <file>` — a YAML rules file: ordered `layers` (a lower layer may
   not depend on a higher one), `forbid` rules with an optional `reason`, and
   `allow` exceptions. Its sides may use `*`, `?` and `[...]` within one path

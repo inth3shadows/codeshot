@@ -197,6 +197,26 @@ func TestHiddenViolationNoteCountsViolatingEdgesMaxRenderLeavesOutAndIsSilentOth
 	}
 }
 
+func TestUnmatchedForbidWarningUsesLiteralSidesInFlagOrder(t *testing.T) {
+	edges := []FileEdge{{From: "src/ui/page.go", To: "db/query.go", Weight: 1}}
+	flags := []ForbidRule{
+		mustRule(t, "db/query.go->src/"),
+		mustRule(t, "./src/*/->db"),
+		mustRule(t, "src/ui/->db/"),
+	}
+	want := "codeshot: --forbid 'src/*/->db': no file in the graph matches 'src/*/'\n" +
+		"codeshot: --forbid 'src/*/->db': no file in the graph matches 'db'"
+	if got := UnmatchedForbidWarning(edges, flags); got != want {
+		t.Errorf("warning = %q, want %q", got, want)
+	}
+	if got := UnmatchedForbidWarning(edges, []ForbidRule{mustRule(t, "gone/->gone/")}); got != "codeshot: --forbid 'gone/->gone/': no file in the graph matches 'gone/'" {
+		t.Errorf("identical sides should warn once, got %q", got)
+	}
+	if got := UnmatchedForbidWarning(nil, flags[1:2]); got != want {
+		t.Errorf("empty graph warning = %q, want %q", got, want)
+	}
+}
+
 func TestForbidViolationReportListsEachViolatingEdgeWithItsWeightAndRuleAndIsSilentWithNone(t *testing.T) {
 	if got := ForbidViolationReport(nil); got != "" {
 		t.Errorf("no violations: got %q, want none", got)

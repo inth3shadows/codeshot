@@ -398,6 +398,7 @@ func TestFinishArchitectureExcludeTestsKeepsRulesOnEveryEdgeAndNamesAnAllTestGra
 		t.Error("the index-level empty-graph warning must not fire when --exclude-tests emptied the graph")
 	}
 	wantMatch(t, `--exclude-tests left no edges to draw — all 1 cross-file edge\(s\) touch a test file`, stderr.String())
+	wantNoMatch(t, `no file in the graph matches`, stderr.String())
 	wantNoMatch(t, `left out`, stderr.String()) // V1: the warning already says it; no second line
 
 	// Without the flag the output is what it always was.
