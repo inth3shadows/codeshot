@@ -99,6 +99,12 @@ checked on every per-file edge, even ones `--group-depth` merges or
 `--max-render` leaves out of the picture. They can only see calls the scan
 found, so raise `--limit`/`--max-symbols` if Codeshot warns the scan was cut.
 
+If either side of a `--forbid` flag matches no file in the graph, Codeshot
+warns on stderr so you can check for a typo or a moved file. A file counts
+if it appears at either end of a cross-file call, even when hidden from the
+diagram. The warning alone leaves the exit code unchanged. A rule whose
+sides both match files but have no forbidden call between them stays quiet.
+
 #### A rules file
 
 For more than a couple of rules, put them in a file and pass `--rules`:
@@ -325,8 +331,8 @@ codegraph still draws the whole index, so with a bare `--source scip` read
 from `--path`, edges outside `--path` show as codegraph's alone. And adding
 codegraph to a `--path <sub>` SCIP or snapshot run moves that source's paths
 onto the index root, so a `--forbid` rule written against the old paths
-(`handlers/->db/`) needs the `<sub>/` prefix; a rule that matches nothing
-gives no warning.
+(`handlers/->db/`) needs the `<sub>/` prefix. Codeshot warns if either side
+no longer matches a file in the merged graph.
 Two entries with the same label (two scip-go indexes, say) are refused,
 since the label is how the diagram tells them apart, and so are an empty
 entry (`codegraph,`) and the same entry twice. A snapshot or SCIP file whose

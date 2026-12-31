@@ -185,6 +185,31 @@ func HiddenTestViolationNote(vs []Violation, what string) string {
 	return fmt.Sprintf("codeshot: %d edge(s) that break %s touch a test file and aren't drawn (--exclude-tests); they're listed above and still count.", len(edges), what)
 }
 
+// UnmatchedForbidWarning names --forbid sides absent from the file graph.
+// A file can be present only as a caller or only as a callee. Either counts.
+func UnmatchedForbidWarning(edges []FileEdge, flags []ForbidRule) string {
+	present := func(side string) bool {
+		for _, edge := range edges {
+			if pathMatchesRuleSide(side, edge.From) || pathMatchesRuleSide(side, edge.To) {
+				return true
+			}
+		}
+		return false
+	}
+	var lines []string
+	for _, rule := range flags {
+		for _, side := range []string{rule.From, rule.To} {
+			if !present(side) {
+				lines = append(lines, fmt.Sprintf("codeshot: --forbid '%s': no file in the graph matches '%s'", rule.Raw, side))
+			}
+			if rule.From == rule.To {
+				break
+			}
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 func ForbidViolationReport(vs []Violation) string {
 	rulesFile := false
 	for _, v := range vs {

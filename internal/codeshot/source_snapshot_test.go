@@ -166,6 +166,29 @@ func TestCLIArchitectureFromASnapshotNeedsNoCodegraph(t *testing.T) {
 	wantMatch(t, `"src/a\.go" -> "lib/b\.go"`, string(got))
 }
 
+func TestCLIArchitectureWarnsOnUnmatchedForbidSidesBeforeGrouping(t *testing.T) {
+	// The snapshot has just src/a.go -> lib/b.go. Either endpoint counts
+	// as a file, even if it only occurs on the opposite side of an edge.
+	out := filepath.Join(t.TempDir(), "arch.mmd")
+	args := []string{"--architecture", "--source", "snapshot:" + writeSnapshotFile(t, cliSnapshot), "--path", t.TempDir(),
+		"--format", "mermaid", "--out", out, "--group-depth", "1", "--forbid", "lib/b.go->src/"}
+	code, _, stderr := runCLI(args...)
+	if code != 0 || stderr != "" {
+		t.Fatalf("both sides match files but no edge is forbidden: exit %d, stderr %q", code, stderr)
+	}
+	diagram := readFile(t, out)
+
+	code, _, stderr = runCLI(append(args, "--forbid", "srrc/->lib/b.go", "--forbid", "src/->lib/b")...)
+	want := "codeshot: --forbid 'srrc/->lib/b.go': no file in the graph matches 'srrc/'\n" +
+		"codeshot: --forbid 'src/->lib/b': no file in the graph matches 'lib/b'\n"
+	if code != 0 || stderr != want {
+		t.Errorf("exit %d, stderr %q, want 0 and %q", code, stderr, want)
+	}
+	if readFile(t, out) != diagram {
+		t.Error("a warning changed the diagram")
+	}
+}
+
 func TestCLISourceIsValidatedBeforeAnyWork(t *testing.T) {
 	wantRejected(t, `--source must be 'codegraph', 'snapshot:<file>' or 'scip\[:<file>\]', got 'snapshot:'`, "--architecture", "--source", "snapshot:")
 	wantRejected(t, `could not read snapshot 'x\.json'`, "Foo", "--source", "snapshot:x.json")

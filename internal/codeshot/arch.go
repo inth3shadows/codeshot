@@ -644,6 +644,7 @@ func finishArchitecture(rawFileEdges []FileEdge, p ArchParams, sources []string,
 	if err != nil {
 		return "", nil, err
 	}
+	warn(stderr, UnmatchedForbidWarning(rawFileEdges, p.Forbid))
 	warn(stderr, RuleViolationReport(violations, p.Rules != nil))
 	what := "a --forbid rule"
 	if p.Rules != nil {
